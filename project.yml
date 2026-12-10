@@ -1,0 +1,69 @@
+name: TavernAdvisor
+options:
+  bundleIdPrefix: app.tavernadvisor
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+targets:
+  AdvisorHost:
+    type: application
+    platform: iOS
+    sources:
+      - AdvisorHost
+      - Shared
+    dependencies:
+      - target: BroadcastExtension
+        embed: true
+    info:
+      path: AdvisorHost/Info.plist
+      properties:
+        CFBundleDisplayName: 战棋顾问
+        UILaunchStoryboardName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UIBackgroundModes: [audio]
+        NSLocalNetworkUsageDescription: 连接顾问服务器接收语音建议
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tavernadvisor
+        TARGETED_DEVICE_FAMILY: "1"
+  BroadcastExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - BroadcastExtension
+      - Shared
+    info:
+      path: BroadcastExtension/Info.plist
+      properties:
+        CFBundleDisplayName: 战棋顾问广播
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tavernadvisor.broadcast
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+schemes:
+  TavernAdvisor:
+    build:
+      targets:
+        AdvisorHost: all
+    run:
+      config: Debug
+    archive:
+      config: Release
