@@ -25,20 +25,40 @@ final class ViewController: UIViewController {
         status.textAlignment = .center
         status.textColor = .secondaryLabel
 
-        let picker = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 72, height: 72))
+        let picker = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 88, height: 88))
         picker.showsMicrophoneButton = false
+        // The picker's glyph follows tintColor; without one it renders dark
+        // and disappears on a dark-mode background.  Give it a bright tint
+        // and a visible rounded backdrop so the tap target is obvious.
+        picker.tintColor = .systemBlue
+        picker.backgroundColor = .secondarySystemBackground
+        picker.layer.cornerRadius = 20
+        picker.clipsToBounds = true
         // Resolve the appex bundle ID at runtime: SideStore resigning may
         // rewrite bundle identifiers, so a hard-coded preferredExtension can
         // silently point at nothing.
-        picker.preferredExtension = embeddedExtensionBundleID()
+        let extensionID = embeddedExtensionBundleID()
+        picker.preferredExtension = extensionID
 
-        let stack = UIStackView(arrangedSubviews: [title, status, picker])
+        let pickerHint = UILabel()
+        pickerHint.text = extensionID == nil
+            ? "未找到广播扩展，安装可能不完整"
+            : "点上面图标开始广播"
+        pickerHint.font = .preferredFont(forTextStyle: .headline)
+        pickerHint.textAlignment = .center
+
+        let stack = UIStackView(arrangedSubviews: [title, status, picker, pickerHint])
         stack.axis = .vertical
         stack.alignment = .center
         stack.spacing = 28
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
+        // The picker has no reliable intrinsic size; pin it explicitly or
+        // the stack view can collapse it to an invisible sliver.
+        picker.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
+            picker.widthAnchor.constraint(equalToConstant: 88),
+            picker.heightAnchor.constraint(equalToConstant: 88),
             stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 32),
