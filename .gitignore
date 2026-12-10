@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace
+*.xcodeproj
+!*.xcodeproj/project.pbxproj
+
+# XcodeGen generates the project from project.yml; do not commit it
+TavernAdvisor.xcodeproj/
+
+# Build artifacts
+Payload/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Local config / secrets (never commit real endpoints or tokens)
+Config.local.swift
+*.local.xcconfig
+.env
