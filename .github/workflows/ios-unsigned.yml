@@ -1,0 +1,65 @@
+name: iOS unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inject server config from secrets (optional)
+        env:
+          ADVISOR_SERVER_URL: ${{ secrets.ADVISOR_SERVER_URL }}
+          ADVISOR_PAIRING_TOKEN: ${{ secrets.ADVISOR_PAIRING_TOKEN }}
+        run: |
+          if [ -n "$ADVISOR_SERVER_URL" ]; then
+            sed -i '' "s|wss://REPLACE_ME.example/ws|$ADVISOR_SERVER_URL|" Shared/Config.swift
+            echo "server URL injected"
+          else
+            echo "no ADVISOR_SERVER_URL secret; keeping placeholder (build validation only)"
+          fi
+          if [ -n "$ADVISOR_PAIRING_TOKEN" ]; then
+            sed -i '' "s|\"REPLACE_ME\"|\"$ADVISOR_PAIRING_TOKEN\"|" Shared/Config.swift
+            echo "pairing token injected"
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned (Release, iphoneos)
+        run: |
+          xcodebuild \
+            -project TavernAdvisor.xcodeproj \
+            -scheme TavernAdvisor \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA and verify broadcast extension
+        run: |
+          APP="build/Build/Products/Release-iphoneos/AdvisorHost.app"
+          test -d "$APP"
+          test -d "$APP/PlugIns/BroadcastExtension.appex"
+          rm -rf Payload TavernAdvisor-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qr TavernAdvisor-unsigned.ipa Payload
+          unzip -l TavernAdvisor-unsigned.ipa | grep -E "AdvisorHost.app/(AdvisorHost|PlugIns/BroadcastExtension.appex/BroadcastExtension)$"
+          ls -lh TavernAdvisor-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TavernAdvisor-unsigned
+          path: TavernAdvisor-unsigned.ipa
+          if-no-files-found: error
